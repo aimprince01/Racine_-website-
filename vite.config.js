@@ -3,5 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base: '/Racine_-website-/',
+  // GitHub Pages serves the site from a repository subfolder.
+  // Netlify serves it from the domain root.
+  base: process.env.GITHUB_ACTIONS ? '/Racine_-website-/' : '/',
 });
