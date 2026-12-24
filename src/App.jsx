@@ -105,7 +105,7 @@ const staffPhotos=[
  "https://images.unsplash.com/photo-1551836022-4c4c79ecde51?auto=format&fit=crop&w=800&q=85",
  "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=800&q=85"
 ];
-function Staff({t}) { return <><PageHero label={t.nav[2]} title={t.staffTitle} desc={t.staffHero} image="https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=1900&q=90"/><section className="section"><div className="container"><div className="section-heading"><span className="eyebrow">{t.staffNote}</span><h2>{t.staffTitle}</h2><p>{t.staffText}</p></div><div className="grid staff-grid">{t.staffRoles.map((role,i)=><article className="staff-card" key={role}><img src={staffPhotos[i]} alt={role} loading="lazy"/><div className="staff-card-content"><span className="staff-index">0{i+1} / LA RACINE</span><h3>{role}</h3><p>{t.staffRoleDescriptions[i]}</p><span className="staff-verified"><ShieldCheck size={15}/>{t.staffNote}</span></div></article>)}</div><p className="staff-disclaimer">{t.staffNoteText}</p></div></section></>; }
+function Staff({t}) { return <><PageHero label={t.nav[2]} title={t.staffTitle} desc={t.staffHero} image="https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=1900&q=90"/><section className="section"><div className="container"><div className="section-heading"><span className="eyebrow">{t.staffNote}</span><h2>{t.staffTitle}</h2><p>{t.staffText}</p></div><div className="grid staff-grid">{t.staffRoles.map((role,i)=><article className="staff-card" key={role}><img src={staffPhotos[i]} alt={role} loading="lazy"/><div className="staff-card-content"><span className="staff-index">0{i+1} / LA RACINE</span><h3>{role}</h3><p>{t.staffRoleDescriptions[i]}</p><span className="staff-verified"><Users size={15}/>{t.staffNote}</span></div></article>)}</div><p className="staff-disclaimer">{t.staffNoteText}</p></div></section></>; }
 function Academics({t}) { return <><PageHero label={t.nav[3]} title={t.academicsTitle} desc={t.academicsText}/><section className="section"><div className="container"><div className="section-heading"><h2>{t.subjects}</h2></div><div className="grid three">{t.subjectsList.map((s,i)=><article className="card subject" key={s}><span className="number">0{i+1}</span><BookOpen/><h3>{s}</h3></article>)}</div></div></section><section className="section soft"><div className="container"><h2>{t.approach}</h2><p>{t.approachText}</p></div></section></>; }
 function News({t}) {
  const [query,setQuery]=useState(""); const [category,setCategory]=useState("all");
@@ -116,16 +116,18 @@ function News({t}) {
 function Contact({t}) { return <><PageHero label={t.nav[5]} title={t.contactTitle} desc={t.contactText}/><section className="section"><div className="container contact-grid"><div><h2>{t.contact}</h2><div className="contact-item"><MapPin/><div><b>{t.address}</b><p>{t.addressText}</p></div></div><div className="contact-item"><Phone/><div><b>{t.phone}</b><p>Contact the school office for the current number.</p></div></div><div className="contact-item"><Mail/><div><b>{t.email}</b><p>Please request the official email address from the school.</p></div></div><div className="contact-item"><Clock/><div><b>{t.hours}</b><p>{t.hoursText}</p></div></div></div><form className="form-card" onSubmit={e=>{e.preventDefault();alert(t.formDemo);}}><h2>{t.ctaButton}</h2><label>{t.formName}<input required placeholder={t.formName}/></label><label>{t.formEmail}<input type="email" required placeholder={t.formEmail}/></label><label>{t.formMessage}<textarea required rows="4" placeholder={t.formMessage}/></label><button className="button" type="submit">{t.send}<ArrowRight size={17}/></button><small>{t.formDemo}</small></form></div></section><section className="section soft"><div className="container"><div className="section-heading"><h2>{t.mapTitle}</h2><p>{t.mapText}</p></div><div className="map-frame"><iframe title="Map to École Internationale La Racine" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Ecole%20Internationale%20La%20Racine%2C%20Nyamata%2C%20Bugesera%2C%20Rwanda&output=embed"/></div><a className="text-link" target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query=Ecole+Internationale+La+Racine+Nyamata+Bugesera+Rwanda">Open in Google Maps <ArrowRight size={16}/></a></div></section></>; }
 function Auth({t,mode}) {
  const isRegister=mode==="register"; const navigate=useNavigate(); const [notice,setNotice]=useState(""); const [showPassword,setShowPassword]=useState(false);
- function submit(e) {
+ async function submit(e) {
   e.preventDefault(); const data=new FormData(e.currentTarget); const email=String(data.get("email")).trim().toLowerCase(); const password=String(data.get("password"));
   const accounts=JSON.parse(localStorage.getItem("racine-demo-accounts")||"[]");
+  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(password));
+  const passwordHash=Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,"0")).join("");
   if(isRegister) {
    const name=String(data.get("name")).trim(); const confirm=String(data.get("confirm"));
    if(password!==confirm){setNotice(t.passwordMismatch);return;}
    if(accounts.some(a=>a.email===email)){setNotice(t.loginFailed);return;}
-   accounts.push({name,email,password}); localStorage.setItem("racine-demo-accounts",JSON.stringify(accounts)); setNotice(t.accountSaved); e.currentTarget.reset();
+   accounts.push({name,email,passwordHash}); localStorage.setItem("racine-demo-accounts",JSON.stringify(accounts)); setNotice(t.accountSaved); e.currentTarget.reset();
   } else {
-   const account=accounts.find(a=>a.email===email&&a.password===password);
+   const account=accounts.find(a=>a.email===email&&a.passwordHash===passwordHash);
    if(!account){setNotice(t.loginFailed);return;}
    localStorage.setItem("racine-demo-session",JSON.stringify({name:account.name,email:account.email})); setNotice(t.loginSuccess);
   }
